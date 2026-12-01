@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Specifications for the trust store, the audit ledger, and evidence
+  packages, and for the verification rules that were previously defined only
+  in code. Ledger verification follows the ledger specification: anchored
+  means the last entry is a trusted, verified checkpoint.
+
 - Documentation: a feature guide to the CI gate, published at
   seralith.com/docs/features/ci-gate, with command output captured
   from a real run.
