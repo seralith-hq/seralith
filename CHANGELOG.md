@@ -7,7 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Security:** ledger verification now requires the last entry to be a checkpoint signed by a trusted key, checks each checkpoint's seq, prev, actor, and subject, and accepts only canonical base64 checkpoint signatures (ledger truncation hardening).
+
 ### Added
+
+- Specifications for the trust store, the audit ledger, and evidence
+  packages, and for the verification rules that were previously defined only
+  in code. Ledger verification follows the ledger specification: anchored
+  means the last entry is a trusted, verified checkpoint.
 
 - Documentation: a feature guide to the CI gate, published at
   seralith.com/docs/features/ci-gate, with command output captured
@@ -43,6 +52,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   project-defined agent profile ids. The getting-started command output was
   captured again from the current binary, with session and segment identifiers
   elided.
+
+- Documentation: the authorship tracking guide's examples use a project-defined
+  agent profile, and session and segment identifiers in that output are
+  elided. The command output was captured again from the current binary.
 
 - The root README: the authorship recording sits under the introduction, the
   architecture diagram lines up after the Seralith rename, and the quick start
