@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: seralith-hq/seralith@v0
+      - uses: seralith-hq/seralith@v0.1.0
         with:
           version: latest
 ```

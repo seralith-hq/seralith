@@ -34,7 +34,7 @@ flags.
 | --- | --- |
 | `seralith approve <rev> [--role] [--rule] [--reject] [-m]` | Sign an approval or rejection |
 | `seralith verify [rev]` | Verify one commit |
-| `seralith gate [--range a..b \| --base rev] [--fetch] [--format text\|json\|markdown\|github]` | Verify a range; exits 1 on failure |
+| `seralith gate [--range a..b \| --base rev] [--config-from rev] [--fetch] [--remote name] [--format text\|json\|markdown\|github]` | Verify a range; exits 1 on failure |
 | `seralith blame <file> [--rev] [--summary]` | Attribute each line to a human or agent |
 | `seralith evidence export --range a..b [-o file]` | Write a signed evidence package |
 | `seralith evidence verify <zip> [--trust file]` | Verify an evidence package |
