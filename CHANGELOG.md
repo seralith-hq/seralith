@@ -39,6 +39,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Documentation: the getting-started guide and the approved-tools recipe use
+  project-defined agent profile ids. The getting-started command output was
+  captured again from the current binary, with session and segment identifiers
+  elided.
+
 - The root README: the authorship recording sits under the introduction, the
   architecture diagram lines up after the Seralith rename, and the quick start
   matches the CLI. `seralith blame` on a workspace file needs `--rev`, and

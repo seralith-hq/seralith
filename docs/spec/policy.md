@@ -81,10 +81,12 @@ Approved tools only:
 
 ```yaml
 - id: approved-tools
-  when: { toolsNotIn: [codex, gemini, aider] }
+  when: { toolsNotIn: [example, worker] }
   effect: deny
-  message: Only tools approved by the AI review board may contribute.
+  message: Only tools on the approved list may contribute.
 ```
+
+`example` and `worker` are agent profile ids from `.seralith/config.yaml`.
 
 Two-person rule for flight software:
 
