@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -237,6 +238,7 @@ type Report struct {
 	Head          string   `json:"head"`
 	Checkpoints   int      `json:"checkpoints"`
 	Verified      int      `json:"verifiedCheckpoints"`
+	TailEntries   int      `json:"tailEntries"`
 	UntrustedKeys []string `json:"untrustedCheckpointKeys,omitempty"`
 	Issues        []Issue  `json:"issues,omitempty"`
 }
@@ -244,18 +246,36 @@ type Report struct {
 // OK reports whether the hash chain is intact and no checkpoint is invalid.
 func (r *Report) OK() bool { return len(r.Issues) == 0 }
 
-// Anchored reports whether the chain is intact and every checkpoint, of which there
-// is at least one, is signed by a trusted key. Only an anchored ledger is protected
-// against a rewrite by someone who can edit the file but does not hold a trusted key.
-func (r *Report) Anchored() bool { return r.OK() && r.Checkpoints > 0 && r.Verified == r.Checkpoints }
+// Anchored reports whether the chain is intact, every checkpoint is signed by a
+// trusted key, and the last entry is one of those checkpoints. TailEntries is the
+// number of entries after the last checkpoint; an anchored report has none.
+func (r *Report) Anchored() bool {
+	return r.OK() && r.Checkpoints > 0 && r.Verified == r.Checkpoints && r.TailEntries == 0
+}
+
+// MarshalJSON adds the anchored bit from Anchored.
+func (r Report) MarshalJSON() ([]byte, error) {
+	type report Report
+	return json.Marshal(struct {
+		report
+		Anchored bool `json:"anchored"`
+	}{
+		report:   report(r),
+		Anchored: r.Anchored(),
+	})
+}
 
 // Verify walks the whole chain, checking sequence, links, hashes, and checkpoint
-// signatures. Checkpoints from keys unknown to resolver are counted but not verified,
-// and their key IDs are listed in UntrustedKeys.
+// signatures. A checkpoint's seq, prev, actor, and subject must match the signed
+// head and key. Checkpoints from keys unknown to resolver are counted but not
+// verified, and their key IDs are listed in UntrustedKeys. Entries after the last
+// checkpoint are counted in TailEntries.
 func (l *Ledger) Verify(resolver dsse.KeyResolver) (*Report, error) {
 	rep := &Report{}
 	prevHash := GenesisHash
 	var prevSeq uint64
+	var tail int
+	seenCheckpoint := false
 	hashes := map[uint64]string{}
 	err := l.scan(func(e *Entry) error {
 		rep.Entries++
@@ -274,7 +294,11 @@ func (l *Ledger) Verify(resolver dsse.KeyResolver) (*Report, error) {
 		}
 		if e.Type == TypeCheckpoint {
 			rep.Checkpoints++
-			verifyCheckpoint(e, hashes, resolver, rep)
+			verifyCheckpoint(e, prevSeq, hashes, resolver, rep)
+			seenCheckpoint = true
+			tail = 0
+		} else if seenCheckpoint {
+			tail++
 		}
 		hashes[e.Seq] = e.Hash
 		prevHash = e.Hash
@@ -285,18 +309,35 @@ func (l *Ledger) Verify(resolver dsse.KeyResolver) (*Report, error) {
 		return nil, err
 	}
 	rep.Head = prevHash
+	rep.TailEntries = tail
 	return rep, nil
 }
 
-func verifyCheckpoint(e *Entry, hashes map[uint64]string, resolver dsse.KeyResolver, rep *Report) {
+func verifyCheckpoint(e *Entry, prevSeq uint64, hashes map[uint64]string, resolver dsse.KeyResolver, rep *Report) {
 	var cp Checkpoint
-	if err := json.Unmarshal(e.Data, &cp); err != nil {
+	if len(e.Data) == 0 || json.Unmarshal(e.Data, &cp) != nil {
 		rep.Issues = append(rep.Issues, Issue{e.Seq, "malformed checkpoint"})
 		return
 	}
-	if hashes[cp.Seq] != cp.Head {
+	matches := true
+	if cp.Seq != prevSeq {
+		rep.Issues = append(rep.Issues, Issue{e.Seq, "checkpoint seq does not match the previous entry"})
+		matches = false
+	} else if hashes[cp.Seq] != cp.Head {
 		rep.Issues = append(rep.Issues, Issue{e.Seq, fmt.Sprintf("checkpoint does not match entry %d", cp.Seq)})
-		return
+		matches = false
+	}
+	if e.Prev != cp.Head {
+		rep.Issues = append(rep.Issues, Issue{e.Seq, "checkpoint prev does not match the signed head"})
+		matches = false
+	}
+	if e.Actor != cp.KeyID {
+		rep.Issues = append(rep.Issues, Issue{e.Seq, "checkpoint actor does not match the signing key"})
+		matches = false
+	}
+	if e.Subject != cp.Head {
+		rep.Issues = append(rep.Issues, Issue{e.Seq, "checkpoint subject does not match the signed head"})
+		matches = false
 	}
 	if resolver == nil {
 		return
@@ -308,12 +349,26 @@ func verifyCheckpoint(e *Entry, hashes map[uint64]string, resolver dsse.KeyResol
 		}
 		return
 	}
-	sig, err := base64.StdEncoding.DecodeString(cp.Sig)
-	if err != nil || v.Verify(checkpointMessage(cp.Seq, cp.Head), sig) != nil {
+	sig, err := decodeCheckpointSig(cp.Sig)
+	if err != nil {
+		rep.Issues = append(rep.Issues, Issue{e.Seq, "checkpoint signature is not canonical base64"})
+		return
+	}
+	if v.Verify(checkpointMessage(cp.Seq, cp.Head), sig) != nil {
 		rep.Issues = append(rep.Issues, Issue{e.Seq, "invalid checkpoint signature"})
 		return
 	}
-	rep.Verified++
+	if matches {
+		rep.Verified++
+	}
+}
+
+// decodeCheckpointSig accepts standard base64 with no CR or LF and with zero padding bits.
+func decodeCheckpointSig(s string) ([]byte, error) {
+	if strings.ContainsAny(s, "\r\n") {
+		return nil, errors.New("ledger: checkpoint signature contains a line break")
+	}
+	return base64.StdEncoding.Strict().DecodeString(s)
 }
 
 func readLast(f *os.File) (*Entry, error) {
