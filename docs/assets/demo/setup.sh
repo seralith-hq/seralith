@@ -25,7 +25,8 @@ _demo_prepare() {
   export GIT_CONFIG_NOSYSTEM=1
 
   mkdir -p "$bin" "$repo" "$wt" "$demo_root/data" "$demo_root/config"
-  cp "$demo_dir/append-delay.sh" "$demo_dir/write-retry.sh" "$demo_dir/write-token.sh" "$demo_dir/show-note" "$bin/"
+  cp "$demo_dir/append-delay.sh" "$demo_dir/write-retry.sh" "$demo_dir/write-token.sh" \
+    "$demo_dir/example" "$demo_dir/worker" "$demo_dir/show-note" "$bin/"
   chmod +x "$bin"/*
 
   git config --global user.name "Dev Example"
@@ -52,10 +53,14 @@ if "\nagents:" not in "\n" + text:
     if not text.endswith("\n"):
         text += "\n"
     text += """agents:
+    - id: example
+      name: Example
+      kind: agent
+      command: ["example"]
     - id: worker
       name: Worker
       kind: agent
-      command: ["/bin/sh"]
+      command: ["worker"]
 """
 path.write_text(text)
 PY
@@ -70,6 +75,7 @@ export SERALITH_PRINCIPAL=$(printf '%q' "$SERALITH_PRINCIPAL")
 export GIT_CONFIG_GLOBAL=$(printf '%q' "$GIT_CONFIG_GLOBAL")
 export GIT_CONFIG_NOSYSTEM=1
 export DEMO_BIN=$(printf '%q' "$bin")
+export PATH=$(printf '%q' "$bin"):\$PATH
 cd $(printf '%q' "$repo")
 EOF
   _demo_env=$demo_root/env.sh

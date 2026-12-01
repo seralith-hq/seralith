@@ -48,6 +48,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Terminal demos of authorship tracking and `seralith gate` were recorded again
+  from the current binary. The tapes use the project profiles `example` and
+  `worker`. Session and segment identifiers in the GIFs are the ones that
+  binary generated for the recording.
+
 - Documentation: the getting-started guide and the approved-tools recipe use
   project-defined agent profile ids. The getting-started command output was
   captured again from the current binary, with session and segment identifiers
