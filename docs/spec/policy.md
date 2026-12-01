@@ -68,7 +68,7 @@ out of a protected directory still matches.
 
 | Effect | At commit | At the gate |
 | --- | --- | --- |
-| `allow` | Recorded | Pass |
+| `allow` | Recorded and printed by `seralith status` and `seralith commit` | Pass |
 | `warn` | Recorded and printed | Pass with warning |
 | `require-approval` | Recorded and printed | Fail until approvals are satisfied |
 | `deny` | Commit refused unless `--force` (the override is ledgered) | Fail |

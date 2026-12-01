@@ -70,13 +70,15 @@ seralith status --ws payments-retry
 ```
 workspace payments-retry  seralith/payments-retry
 
-SEGMENT       KIND     ACTOR               FILES    LINES
-ses_1a20ec31  session  agent:codex         4 files  +212 −31
-seg_1a20ed90  manual   human:you@corp.com  1 file   +6 −2
+SEGMENT       KIND     ACTOR                  FILES    LINES
+<session-id>  session  agent:example          2 files  +10 −0
+<segment-id>  manual   human:you@example.com  1 file   +2 −0
 
-attribution agent 198 (94%) · human 12 (5%)
+attribution agent 10 (83%) · human 2 (16%)
 policy
   require-approval   security-critical-review (1 approval from security)
+    Agent changes to security-critical code need independent human approval.
+    internal/crypto/backoff.go
 ```
 
 ## 4. Commit with an attestation
@@ -103,7 +105,7 @@ seralith sync push
 CI verifies the whole branch and fails closed:
 
 ```sh
-seralith gate --base origin/main --fetch --format github
+seralith gate --base origin/main --config-from origin/main --fetch --format github
 ```
 
 ## 6. Answer "who wrote this?"

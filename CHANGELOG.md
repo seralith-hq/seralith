@@ -49,6 +49,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Documentation that disagreed with the gate. The GitHub Action example pins
+  `seralith-hq/seralith@v0.1.0`, because there is no `v0` tag. The CLI
+  reference lists `--config-from`, `--fetch`, `--remote`, and the `--format`
+  values on `seralith gate`. The getting-started gate example passes
+  `--config-from origin/main`, and its `seralith status` sample matches the
+  CLI. The architecture page points at the CI gate guide for the checks
+  `internal/verify` runs. An `allow` decision is printed by `seralith status`
+  and `seralith commit`.
+
 - The `seralith status` and `seralith blame` examples in the getting-started
   guide now match the CLI's real output: the workspace header line, column
   spacing, consistent line counts, and percentages rounded down.
