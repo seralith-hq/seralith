@@ -48,6 +48,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Documentation: the getting-started guide and the approved-tools recipe use
+  project-defined agent profile ids. The getting-started command output was
+  captured again from the current binary, with session and segment identifiers
+  elided.
+
 - Documentation: the authorship tracking guide's examples use a project-defined
   agent profile, and session and segment identifiers in that output are
   elided. The command output was captured again from the current binary.

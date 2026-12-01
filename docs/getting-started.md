@@ -20,7 +20,6 @@ and Node.js 26+ with pnpm.
 ```sh
 cd ~/code/your-service
 seralith init
-git add .seralith && git commit -m "chore: enable seralith"
 ```
 
 `seralith init` creates three files that you commit:
@@ -32,7 +31,20 @@ git add .seralith && git commit -m "chore: enable seralith"
 | `.seralith/trust.yaml` | Public keys allowed to sign attestations and approvals, with roles |
 
 Your private key is created at `~/.config/seralith/keys/default.pem` and never
-leaves your machine.
+leaves your machine. Add a project agent profile to `.seralith/config.yaml`,
+then commit:
+
+```yaml
+agents:
+  - id: example
+    name: Example
+    kind: agent
+    command: ["example"]
+```
+
+```sh
+git add .seralith && git commit -m "chore: enable seralith"
+```
 
 ## 2. Work in parallel
 
@@ -43,8 +55,8 @@ number of agents and humans can work at once without stepping on each other.
 seralith ws new payments-retry
 seralith ws new docs-refresh
 
-seralith run --ws payments-retry --agent codex
-seralith run --ws docs-refresh --agent gemini --model pro
+seralith run --ws payments-retry --agent example
+seralith run --ws docs-refresh --agent example --model pro
 ```
 
 Or open the workbench and run them side by side in the browser:
@@ -66,6 +78,9 @@ $EDITOR internal/payments/retry.go
 ```sh
 seralith status --ws payments-retry
 ```
+
+Session and segment identifiers in the example are elided as
+`<session-id>` and `<segment-id>`.
 
 ```
 workspace payments-retry  seralith/payments-retry
@@ -111,8 +126,8 @@ seralith gate --base origin/main --config-from origin/main --fetch --format gith
 ## 6. Answer "who wrote this?"
 
 ```sh
-seralith blame internal/payments/retry.go --summary
-# 210 lines · human 12 (5%) · agent 198 (94%)
+seralith blame internal/payments/retry.go --rev seralith/payments-retry --summary
+# 7 lines · human 2 (28%) · agent 5 (71%)
 ```
 
 ## 7. Hand evidence to an assessor
