@@ -122,8 +122,10 @@ matches how pull request reviews work.
 
 Every workspace, session, commit, approval, override, gate run, and key change
 is appended to a JSON Lines ledger in the repository's git directory. Each
-entry includes the SHA-256 of its predecessor; signed checkpoints prevent a
-rewrite of the whole chain without the signing key.
+entry includes the SHA-256 of its predecessor. A signed checkpoint covers the
+chain through that checkpoint. Verification reports the ledger as anchored
+when the last entry is a checkpoint signed by a trusted key. See the
+[ledger spec](spec/ledger.md).
 
 ### Daemon and workbench (`internal/daemon`, `web/`)
 

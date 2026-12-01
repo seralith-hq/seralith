@@ -23,6 +23,7 @@
 | Document | Contents |
 | --- | --- |
 | [Attestation format](spec/attestation.md) | `change/v1` and `approval/v1` predicates, storage, and verification algorithm |
+| [Ledger](spec/ledger.md) | Hash chain, checkpoints, and verification |
 | [Policy language](spec/policy.md) | Rule schema, matching semantics, effects, and approvals |
 
 ## Security and compliance
