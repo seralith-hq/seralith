@@ -61,10 +61,22 @@ attribute every surviving line in a file across its history.
 
 ## Use it
 
-Initialize the repository once and commit the result:
+Initialize the repository once. `seralith init` writes `.seralith/config.yaml`.
+Add a project agent profile, then commit the result:
 
 ```sh
 seralith init
+```
+
+```yaml
+agents:
+  - id: example
+    name: Example
+    kind: agent
+    command: ["example"]
+```
+
+```sh
 git add .seralith && git commit -m "chore: enable seralith"
 ```
 
@@ -79,28 +91,31 @@ Each `seralith ws new` prints the workspace's branch, the commit it starts
 from, and where its worktree lives:
 
 ```
-✓ workspace payments-retry on seralith/payments-retry from eaa2441fc47f
-  ~/.local/share/seralith/worktrees/acme-b9c89b20/payments-retry
+✓ workspace payments-retry on seralith/payments-retry from 34fcc1f21fa7
+  /home/ubuntu/.local/share/seralith/worktrees/acme-6093f44c/payments-retry
 ```
 
-Run a coding agent, or your own shell, in a workspace as an attributed session:
+Run that profile, or your own shell, in a workspace as an attributed session:
 
 ```sh
-seralith run --ws payments-retry --agent codex
-seralith run --ws docs-refresh --agent gemini --model pro
+seralith run --ws payments-retry --agent example
+seralith run --ws docs-refresh --agent example --model pro
 seralith run --ws payments-retry -- $SHELL
 ```
 
 Seralith prints one line when the tool starts and one when it exits. In
-between, the tool runs in your terminal as it normally does:
+between, the tool runs in your terminal as it normally does.
+
+Session and segment identifiers in the examples are elided as
+`<session-id>` and `<segment-id>`.
 
 ```
-◆ seralith codex in payments-retry as agent:codex(codex)
-◆ seralith session ses_5be5a31a exited 0 · 1 file changed (+15 −0)
+◆ seralith example in payments-retry as agent:example(example)
+◆ seralith session <session-id> exited 0 · 1 file changed (+15 −0)
 ```
 
-`seralith agents` lists the supported coding tools and whether they are
-installed.
+`seralith agents` lists each profile and whether its command is installed.
+See the [CLI reference](../cli.md).
 
 Edits you make yourself, in any editor, inside the workspace directory are
 attributed to you:
@@ -120,8 +135,8 @@ seralith status --ws payments-retry
 workspace payments-retry  seralith/payments-retry
 
 SEGMENT       KIND     ACTOR                  FILES   LINES
-ses_5be5a31a  session  agent:codex            1 file  +15 −0
-seg_8957f38c  manual   human:you@example.com  1 file  +1 −1
+<session-id>  session  agent:example          1 file  +15 −0
+<segment-id>  manual   human:you@example.com  1 file  +1 −1
 
 attribution agent 14 (93%) · human 1 (6%)
 policy no rules triggered
@@ -138,8 +153,8 @@ seralith sync push
 ```
 
 ```
-✓ 9d1fd4007593 feat(payments): retry failed captures
-  attestation  6403e7a4a4d4825df9320be93a4ca98007a4e8f99909ef7dc37112b3a553c00d
+✓ 8914480358be feat(payments): retry failed captures
+  attestation  29b940ed4c0b4db90fe2587de259b095bee32183763f90bc2002dd1bbed496e8
   segments     2
   attribution  agent 14 (93%) · human 1 (6%)
 policy no rules triggered
@@ -154,21 +169,21 @@ seralith blame internal/payments/retry.go
 ```
 
 ```
-9d1fd400 codex                       1 │ package payments
-9d1fd400 codex                       2 │
-9d1fd400 codex                       3 │ import "time"
-9d1fd400 codex                       4 │
-9d1fd400 codex                       5 │ // Retry calls fn until it succeeds or attempts run out.
-9d1fd400 codex                       6 │ func Retry(attempts int, delay time.Duration, fn func() error) error {
-9d1fd400 codex                       7 │ 	var err error
-9d1fd400 codex                       8 │ 	for i := 0; i < attempts; i++ {
-9d1fd400 codex                       9 │ 		if err = fn(); err == nil {
-9d1fd400 codex                      10 │ 			return nil
-9d1fd400 codex                      11 │ 		}
-9d1fd400 you@example.com            12 │ 		time.Sleep(delay * time.Duration(i+1))
-9d1fd400 codex                      13 │ 	}
-9d1fd400 codex                      14 │ 	return err
-9d1fd400 codex                      15 │ }
+89144803 example                     1 │ package payments
+89144803 example                     2 │ 
+89144803 example                     3 │ import "time"
+89144803 example                     4 │ 
+89144803 example                     5 │ // Retry calls fn until it succeeds or attempts run out.
+89144803 example                     6 │ func Retry(attempts int, delay time.Duration, fn func() error) error {
+89144803 example                     7 │ 	var err error
+89144803 example                     8 │ 	for i := 0; i < attempts; i++ {
+89144803 example                     9 │ 		if err = fn(); err == nil {
+89144803 example                    10 │ 			return nil
+89144803 example                    11 │ 		}
+89144803 you@example.com            12 │ 		time.Sleep(delay * time.Duration(i+1))
+89144803 example                    13 │ 	}
+89144803 example                    14 │ 	return err
+89144803 example                    15 │ }
 
 15 lines · human 1 (6%) · agent 14 (93%)
 ```

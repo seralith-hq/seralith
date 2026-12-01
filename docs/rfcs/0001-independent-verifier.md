@@ -113,10 +113,10 @@ again.
 | 16 | Policy and trust for a CI run come from the base revision, not from the branch under test. | `docs/security/threat-model.md` T8; `docs/spec/policy.md` (file location `.seralith/policy.yaml`); `docs/integrations/github-actions.md` | from spec |
 | 17 | How those files are loaded. `--config-from REV` reads `.seralith/policy.yaml` and `.seralith/trust.yaml` as blobs at `REV` and fails if either blob is missing. With no `--config-from`, a missing policy file is an empty version-1 policy and a missing trust file is an empty store. | `internal/cli/env.go` (`useConfigFrom`); `internal/policy/policy.go` (`Load`); `internal/keys/trust.go` (`LoadTrustStore`); [Policy loading](../spec/policy.md#loading) and [Trust loading](../spec/trust-store.md#loading) | closed |
 | 18 | Trust store and revocation. The store is YAML, `version: 1` only. Each key has `id`, `principal`, `kind` (`human` or `machine`), `roles`, a PKIX `PUBLIC KEY` PEM, and optional `revoked`. A declared id that differs from check 1's key id fails the parse. `Resolve` skips revoked keys. Revocation applies when the store used for that run is the updated one. The threat model states the timing and does not state this file. | `internal/keys/trust.go` (`ParseTrustStore`, `Resolve`); `docs/security/threat-model.md` (key compromise); [Trust store](../spec/trust-store.md) | closed |
-| 19 | Ledger hash chain and checkpoints. JSON Lines. Each entry's hash is the SHA-256 of a canonical encoding of the entry with the hash cleared, and `prev` is the previous entry's hash. A checkpoint is a later entry whose signature covers an earlier head. Edits, gaps, reordering, and a bad signature from a trusted checkpoint key are failures. A chain with no trusted checkpoint is unanchored: intact, and not proof against a rewrite by someone who can edit the file. | `docs/architecture.md` (Ledger); `docs/security/threat-model.md` T10; `internal/ledger/ledger.go` (`ComputeHash`, `Verify`, `Anchored`); [Audit ledger](../spec/ledger.md) | closed |
+| 19 | Ledger hash chain and checkpoints. JSON Lines. Each entry's hash is the SHA-256 of a canonical encoding of the entry with the hash cleared, and `prev` is the previous entry's hash. A checkpoint's seq, prev, actor, and subject must match the signed head and key, and the signature must be canonical base64 that verifies. A modified entry, a gap, a broken link, a bad signature from a trusted checkpoint key, and a checkpoint field mismatch are failures. Anchored requires every checkpoint to verify and the last entry to be a checkpoint. Entries after the last checkpoint are an unanchored tail. | `docs/security/threat-model.md` T10; `internal/ledger/ledger.go` (`ComputeHash`, `Verify`, `Anchored`); [Ledger](../spec/ledger.md) | closed |
 | 20 | Evidence package. Zip members listed in `manifest.json` are present and their SHA-256 matches. `manifest.sig.json` is a DSSE signature over the exact bytes of `manifest.json`, payload type `application/vnd.seralith.evidence-manifest+json`, threshold one trusted key. `OK` requires a valid signature, no mismatch, and no missing listed file. | `docs/compliance/mapping.md` (member names and the verify command); `internal/evidence/evidence.go` (`Verify`, `Build`, `ManifestPayloadType`); [Evidence packages](../spec/evidence.md) | closed |
 
-Check 19 is closed in [the ledger specification](../spec/ledger.md). Check 20 is closed in [the evidence specification](../spec/evidence.md).
+Check 19 is specified in [the ledger specification](../spec/ledger.md). Check 20 is closed in [the evidence specification](../spec/evidence.md).
 
 Lines the gate does not recompute, and so this program does not report as verified: `attribution`, `summary`, `predicate.policy`, `transcriptDigest`, `builder`, `repository`, and `createdAt`. The gate copies `summary` into its report for display (`internal/verify/verify.go`). Those fields stay attested claims. The attestation specification lists them as claims the gate does not recompute.
 
@@ -357,10 +357,9 @@ Reviewers compare the binary to a build of the tagged source. The release key
 is not a Seralith developer key and is not loaded from a repository under
 test. The program does not verify itself by calling `seralith`.
 
-A ledger result is the result `Ledger.Verify` would give for that file. It
-does not prove the file is the only log that was ever kept, and it does not
-prove entries after the last checkpoint were never deleted, if what remains
-still chains (check 19).
+A ledger result is the result `Ledger.Verify` would give for that file.
+`Anchored` requires a verified checkpoint as the last entry. The check does
+not compare the file with another copy (check 19).
 
 ## Compatibility
 

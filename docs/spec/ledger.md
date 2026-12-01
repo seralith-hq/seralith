@@ -1,192 +1,182 @@
-# Audit ledger
+# Ledger
 
-Status: **Stable**
+Status: **Stable (v1)**
 
-The ledger is an append-only JSON Lines file. Each line is one entry. The
-hash of each entry commits to the previous entry's hash. Checkpoints are
-later entries whose Ed25519 signature covers an earlier head. This document
-is the pass/fail rule for `seralith ledger verify`.
+The audit ledger is a JSON Lines file. Each entry commits to the hash of the
+previous entry. A checkpoint is an entry whose Ed25519 signature covers the
+sequence and hash of the entry it follows.
 
-The file lives at `<git-common-dir>/seralith/ledger.jsonl`. A clone does not
-carry it.
+The file is local state at `<git-common-dir>/seralith/ledger.jsonl`. A clone
+does not include it.
 
 ## File
 
-UTF-8. One JSON object per line, each line ending in `\n`. An empty line is
-ignored. A line that is not JSON fails verification with an error; it is not
-recorded as a chain issue.
+One JSON object per line, UTF-8, terminated by `\n`. Empty lines are ignored
+and do not affect sequence numbers. A line that is not a JSON object is an
+error from verification, not a listed issue.
 
-Object keys are produced by Go's `encoding/json.Marshal` of this structure,
-in this order, with default options (HTML escaping on):
+## Entry
 
-| Key | JSON | Present when |
+| Field | JSON | Description |
 | --- | --- | --- |
-| `seq` | number | Always. The first entry is `1`. Each next entry is one greater than the previous entry's `seq` |
-| `time` | string | Always. UTC, truncated to microseconds, encoded as `time.Time` JSON: RFC 3339, fractional seconds only when non-zero, trailing zeros in the fraction omitted, `Z` for UTC |
-| `type` | string | Always |
-| `actor` | string | Omitted when empty |
-| `subject` | string | Omitted when empty |
-| `data` | JSON value | Omitted when empty. When present, compact JSON. Inside strings, `&`, `<`, `>`, U+2028, and U+2029 are escaped as `\u0026`, `\u003c`, `\u003e`, `\u2028`, and `\u2029` |
-| `prev` | string | Always. 64 lowercase hex digits |
-| `hash` | string | Always. 64 lowercase hex digits. The field is present even while it is being computed |
+| `seq` | `seq` | `1` for the first entry, then one greater than the previous entry |
+| `time` | `time` | RFC 3339 timestamp, as encoded by Go's `time.Time` |
+| `type` | `type` | Event type. A checkpoint uses `ledger.checkpoint` |
+| `actor` | `actor` | Omitted when empty. For a checkpoint, the signing key id |
+| `subject` | `subject` | Omitted when empty. For a checkpoint, the signed head |
+| `data` | `data` | JSON value, omitted when empty |
+| `prev` | `prev` | Previous entry's `hash`, or 64 zero hex digits for the first entry |
+| `hash` | `hash` | SHA-256 of the canonical encoding, hex |
 
-The first entry's `prev` MUST be 64 zero digits:
+The 64 zero hex digits are the genesis hash.
 
-```
-0000000000000000000000000000000000000000000000000000000000000000
-```
+## Canonical hash
 
-## Entry hash
+`hash` is the hex SHA-256 of the entry's canonical encoding. The encoding is
+Go's `encoding/json` of the entry after `hash` is set to `""`. The `hash`
+field is present as an empty string. It has no `omitempty`.
 
-The hash is the lowercase hex SHA-256 of a preimage. The preimage is Go's
-`encoding/json.Marshal`, default options, of the entry after `hash` is set
-to the empty string. When `data` is non-empty, it is replaced first by
-`encoding/json.Compact` of those bytes (no extra HTML escaping in that
-step). `Marshal` then escapes strings as above, including a second compact
-of `data` that does apply HTML escaping. The preimage does not include the
-trailing newline of the line.
+When `data` is non-empty, it is compacted with JSON whitespace removed before
+that encoding. Empty `actor`, `subject`, and `data` are omitted. `time` uses
+Go's default `time.Time` JSON encoding.
 
-An implementation in another language MUST produce those same bytes. Field
-order, omitted empty `actor`, `subject`, and `data`, the empty `hash`
-string, and the time encoding are all part of the preimage.
+## Checkpoint
 
-### Worked entry
+A checkpoint entry has type `ledger.checkpoint`. Its `data` object is:
 
-This is the first line `seralith init` appended:
+| Field | JSON | Required value |
+| --- | --- | --- |
+| `seq` | `seq` | Sequence of the previous entry |
+| `head` | `head` | Hash of the previous entry |
+| `keyid` | `keyid` | Key id of the signer |
+| `sig` | `sig` | Signature, standard base64 |
 
-```
-{"seq":1,"time":"2026-11-27T06:47:00.677179Z","type":"project.initialized","actor":"human:dev@example.com","subject":"spec-example","data":{"key":"ed25519:ff83d79db1e82893783a6e89bd42756b","roles":["maintainer"]},"prev":"0000000000000000000000000000000000000000000000000000000000000000","hash":"a29d39478fc8bf108f2d5e119a7cadf2d9d318389c9ac599fce305b3bace43a4"}
-```
+The signed message is the raw bytes
 
-Its preimage, the same JSON with `hash` set to `""`, is:
-
-```
-{"seq":1,"time":"2026-11-27T06:47:00.677179Z","type":"project.initialized","actor":"human:dev@example.com","subject":"spec-example","data":{"key":"ed25519:ff83d79db1e82893783a6e89bd42756b","roles":["maintainer"]},"prev":"0000000000000000000000000000000000000000000000000000000000000000","hash":""}
-```
-
-SHA-256 of that preimage is
-`a29d39478fc8bf108f2d5e119a7cadf2d9d318389c9ac599fce305b3bace43a4`.
-
-An entry with empty `data` omits the key. This revocation line's preimage is:
-
-```
-{"seq":3,"time":"2026-11-27T06:47:12.592029Z","type":"key.revoked","actor":"human:dev@example.com","subject":"ed25519:b67ac11ab00527c1ef94b4450adfefa7","prev":"a16e03036cf2b2f81762b0bb74c3489e34814c74a665989858b63ecb7b30c578","hash":""}
-```
-
-The stored line is:
-
-```
-{"seq":3,"time":"2026-11-27T06:47:12.592029Z","type":"key.revoked","actor":"human:dev@example.com","subject":"ed25519:b67ac11ab00527c1ef94b4450adfefa7","prev":"a16e03036cf2b2f81762b0bb74c3489e34814c74a665989858b63ecb7b30c578","hash":"81886abcb1bc4e3a0e580c2be916269f4dcf75d1d7d8c483d789c55b290d5b53"}
-```
-
-## Checkpoints
-
-A checkpoint is an entry with `type` `ledger.checkpoint`. Its `data` object
-has these keys, in this order:
-
-| Key | Meaning |
-| --- | --- |
-| `seq` | `seq` of the entry that was the head when the checkpoint was signed |
-| `head` | `hash` of that entry |
-| `keyid` | Key id of the signer |
-| `sig` | Standard base64 of the raw 64-byte Ed25519 signature |
-
-The signed message is the raw bytes, with no newline and no DSSE wrapping:
-
-```
+```text
 seralith-ledger-checkpoint:v1:<seq>:<head>
 ```
 
-`<seq>` is the decimal `data.seq`. `<head>` is `data.head`. The checkpoint
-entry itself has `seq` one greater than `data.seq`, `prev` equal to
-`data.head`, `actor` equal to the key id, and `subject` equal to `data.head`.
+`<seq>` is the decimal `data.seq`. `<head>` is `data.head`. The signature is
+Ed25519 over those bytes. It is not a DSSE envelope.
 
-### Worked checkpoint
+`sig` is standard base64 as in RFC 4648: the standard alphabet, `=` padding,
+no carriage return, no line feed, and padding bits set to zero.
 
-`seralith ledger checkpoint` appended this line over entry 7:
+The checkpoint entry itself binds those values:
 
-```
-{"seq":8,"time":"2026-11-27T06:47:12.710395Z","type":"ledger.checkpoint","actor":"ed25519:ff83d79db1e82893783a6e89bd42756b","subject":"a638c034bea8f449c277eaa23e13b1a227801c74e1621d4c3de7ee9d1346597e","data":{"seq":7,"head":"a638c034bea8f449c277eaa23e13b1a227801c74e1621d4c3de7ee9d1346597e","keyid":"ed25519:ff83d79db1e82893783a6e89bd42756b","sig":"5qU5bjqbyG6ikep5O0W8NF+5k7nfc4ByOb/jMVLqHbBhcd+q56GvS4VRpEgwYB36coartftsQh4dRYmmabePAA=="},"prev":"a638c034bea8f449c277eaa23e13b1a227801c74e1621d4c3de7ee9d1346597e","hash":"ad652b10935b8b39041438861b8b4fbd4457bb926c340c6c7c06ab1c1ef7b1aa"}
-```
+| Entry field | Required value |
+| --- | --- |
+| `seq` | `data.seq + 1` |
+| `prev` | `data.head`, which is also the previous entry's hash |
+| `actor` | `data.keyid` |
+| `subject` | `data.head` |
 
-The signed message is the ASCII string
-
-```
-seralith-ledger-checkpoint:v1:7:a638c034bea8f449c277eaa23e13b1a227801c74e1621d4c3de7ee9d1346597e
-```
-
-The signature verifies under `ed25519:ff83d79db1e82893783a6e89bd42756b`.
-The preimage of the checkpoint line is:
-
-```
-{"seq":8,"time":"2026-11-27T06:47:12.710395Z","type":"ledger.checkpoint","actor":"ed25519:ff83d79db1e82893783a6e89bd42756b","subject":"a638c034bea8f449c277eaa23e13b1a227801c74e1621d4c3de7ee9d1346597e","data":{"seq":7,"head":"a638c034bea8f449c277eaa23e13b1a227801c74e1621d4c3de7ee9d1346597e","keyid":"ed25519:ff83d79db1e82893783a6e89bd42756b","sig":"5qU5bjqbyG6ikep5O0W8NF+5k7nfc4ByOb/jMVLqHbBhcd+q56GvS4VRpEgwYB36coartftsQh4dRYmmabePAA=="},"prev":"a638c034bea8f449c277eaa23e13b1a227801c74e1621d4c3de7ee9d1346597e","hash":""}
-```
-
-SHA-256 of that preimage is
-`ad652b10935b8b39041438861b8b4fbd4457bb926c340c6c7c06ab1c1ef7b1aa`.
+The signed message does not include the checkpoint entry's `time`. Verification
+has no signed timestamp to compare, so `time` is not a checkpoint field check.
 
 ## Verification
 
-Walk every non-empty line in order. Track the previous `seq` (starting at 0)
-and the previous hash (starting at the 64 zero digits).
+Given the ledger file and a trust store:
 
-For each entry:
+1. Read the file from the start. For each non-empty line, parse one entry.
+2. The first entry has `seq` 1 and `prev` equal to the genesis hash. Each
+   later entry has `seq` one greater than the previous entry and `prev` equal
+   to that entry's `hash`.
+3. Recompute the canonical hash. It must equal `hash`.
+4. For an entry of type `ledger.checkpoint`, parse `data` and require the
+   checkpoint field rules above. Decode `sig` as canonical standard base64
+   and verify it under the trust-store key named by `data.keyid`.
+5. Count `tailEntries` as the number of entries after the last checkpoint
+   entry. `tailEntries` is 0 when the file is empty, when it contains no
+   checkpoint, or when the last entry is a checkpoint.
 
-- `seq` MUST equal the previous sequence plus one. A gap is an issue. The
-  walk continues.
-- `prev` MUST equal the previous entry's `hash`. A mismatch is an issue.
-- The computed hash MUST equal `hash`. A mismatch is an issue.
-- When `type` is `ledger.checkpoint`, check the checkpoint below.
+A checkpoint whose key is not in the trust store, or whose trust-store entry
+is revoked, is counted and listed in `untrustedCheckpointKeys`. It is not a
+signature failure, and it is not verified. With no trust store, no checkpoint
+signature is verified.
 
-For a checkpoint, `data` MUST decode to the object above, and the entry
-whose `seq` is `data.seq` MUST already have been seen with `hash` equal to
-`data.head`. Otherwise the checkpoint is an issue.
+`issues` collects sequence gaps, broken links, hash mismatches, malformed
+checkpoints, checkpoint field mismatches, signatures that are not canonical
+base64, and signatures that do not verify under a trusted key. The chain is
+intact when `issues` is empty. A non-zero `tailEntries` does not add an issue.
 
-The signature is checked when a resolver is provided, which the
-`seralith ledger verify` command always does:
+`anchored` means all of the following:
 
-- If the key id does not resolve in the trust store, the key id is listed
-  once in `untrustedCheckpointKeys`. That is not an issue, and the checkpoint
-  is not counted as verified.
-- If the key resolves, the signature MUST verify over the message above.
-  Standard base64. A bad signature or bad base64 is an issue, `invalid
-  checkpoint signature`.
-- A good signature increments the verified-checkpoint count.
+- `issues` is empty
+- there is at least one checkpoint
+- every checkpoint was verified under a trusted key
+- `tailEntries` is 0, so the last entry is a checkpoint
 
-`OK` means the issue list is empty. `Anchored` means `OK`, at least one
-checkpoint, and every checkpoint was verified. Entries after a checkpoint
-stay in the chain. `Anchored` does not require the last line to be a
-checkpoint, and it does not require a checkpoint's `seq` to be the file's
-last `seq`.
+`seralith ledger verify` prints `tampered` when `issues` is not empty and
+exits 1. It prints `unanchored` when the chain has no issues and `anchored`
+is false, and exits 0. `--strict` also exits 1 when the ledger is not
+anchored. It prints `intact` when the ledger is anchored.
 
-The check applies to the lines in the file. A file that is a prefix of a
-longer log, and that still satisfies the rules above, verifies. The check
-does not consult any other copy of the log.
+The report JSON uses `entries`, `head`, `checkpoints`,
+`verifiedCheckpoints`, `tailEntries`, `anchored`,
+`untrustedCheckpointKeys`, and `issues`.
 
-`seralith ledger verify` prints:
+Verification reads that file and the trust store passed to it. It does not
+take an expected head from outside the file, and it does not compare the file
+with another copy. `anchored` and `tailEntries` describe the file that was
+read. The checkpoint signature covers `data.seq` and `data.head` only.
 
-| Report | When | Exit |
-| --- | --- | --- |
-| `intact` | Anchored | 0, including with `--strict` |
-| `unanchored` | OK, and not anchored | 0, or 1 with `--strict` |
-| `tampered` | Not OK | 1 |
+## Worked example
 
-Before any checkpoint, the same ledger reported:
+Trust the following key as `alice@example.com`, kind `human`. Its key id is
+`ed25519:674cd54f3b433ecbdcacf7996f322731`.
 
+```text
+-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAZUKLXKRRh68k6jVr+vsqoSOaLdu87/g0Jezclun9+zM=
+-----END PUBLIC KEY-----
 ```
-unanchored  7 entries, 0/0 checkpoints verified, head a638c034bea8
-  ! the hash chain is intact, but without checkpoints signed by trusted keys it does not prove the ledger was not rewritten
+
+Two entries. Entry 2 is a checkpoint over entry 1. The signature is over the
+bytes `seralith-ledger-checkpoint:v1:1:5ec20413919fcc9376c38c4d74d2b001b6c8c970c5f833e7c4319f8b101afd80`.
+
+```jsonl
+{"seq":1,"time":"2026-03-01T12:00:01Z","type":"session.started","actor":"human:alice","subject":"s1","data":{"n":1},"prev":"0000000000000000000000000000000000000000000000000000000000000000","hash":"5ec20413919fcc9376c38c4d74d2b001b6c8c970c5f833e7c4319f8b101afd80"}
+{"seq":2,"time":"2026-03-01T12:00:02Z","type":"ledger.checkpoint","actor":"ed25519:674cd54f3b433ecbdcacf7996f322731","subject":"5ec20413919fcc9376c38c4d74d2b001b6c8c970c5f833e7c4319f8b101afd80","data":{"seq":1,"head":"5ec20413919fcc9376c38c4d74d2b001b6c8c970c5f833e7c4319f8b101afd80","keyid":"ed25519:674cd54f3b433ecbdcacf7996f322731","sig":"dUibIvhw6R6MLYHy4B98YtSltvC2qEnPMNmKtbG+JCUDgrutEUwJEKBs9KEpTuYD4uUZBR7BUHBWY45W+N/vDQ=="},"prev":"5ec20413919fcc9376c38c4d74d2b001b6c8c970c5f833e7c4319f8b101afd80","hash":"2dfbafcaea4614e80690d03b1495a7e98e169efd0bad0277c30ded8e5894399e"}
 ```
 
-After the checkpoint above:
+Verification with that trust store reports:
 
-```
-intact  8 entries, 1/1 checkpoints verified, head ad652b10935b
+```json
+{
+  "entries": 2,
+  "head": "2dfbafcaea4614e80690d03b1495a7e98e169efd0bad0277c30ded8e5894399e",
+  "checkpoints": 1,
+  "verifiedCheckpoints": 1,
+  "tailEntries": 0,
+  "anchored": true
+}
 ```
 
-Later entries kept the chain anchored, because that checkpoint still
-verified:
+The checkpoint entry's `prev`, `actor`, and `subject` match `data.head` and
+`data.keyid`, and `data.seq` is the previous entry's sequence. The last entry
+is that checkpoint, so `tailEntries` is 0 and the ledger is anchored.
 
+Appending one more entry leaves the checkpoint valid and the chain intact.
+The last entry is not a checkpoint:
+
+```jsonl
+{"seq":3,"time":"2026-03-01T12:00:03Z","type":"session.ended","actor":"human:alice","subject":"s1","prev":"2dfbafcaea4614e80690d03b1495a7e98e169efd0bad0277c30ded8e5894399e","hash":"c75101a8b4468e331db2de732483b00ff346d742f4bf8618c7031d9e724f1e60"}
 ```
-intact  12 entries, 1/1 checkpoints verified, head 691a580f8295
+
+```json
+{
+  "entries": 3,
+  "head": "c75101a8b4468e331db2de732483b00ff346d742f4bf8618c7031d9e724f1e60",
+  "checkpoints": 1,
+  "verifiedCheckpoints": 1,
+  "tailEntries": 1,
+  "anchored": false
+}
 ```
+
+`issues` is empty. `anchored` is false because one entry follows the
+checkpoint. `seralith ledger verify` reports `unanchored`. `--strict` exits 1.
+A later checkpoint over entry 3 makes the last entry a checkpoint again and
+the ledger anchored.

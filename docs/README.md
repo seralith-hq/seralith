@@ -16,6 +16,7 @@
 | --- | --- |
 | [Authorship tracking](features/authorship-tracking.md) | How Seralith observes which lines a person or an agent wrote, and the evidence it records |
 | [Policy gates](features/policy-gates.md) | How rules match a change, how the gate evaluates them again, and how approvals are counted |
+| [CI gate](features/ci-gate.md) | How `seralith gate` checks a range of commits, and how to run that check locally and in CI |
 
 ## Specifications
 
@@ -24,7 +25,7 @@
 | [Attestation format](spec/attestation.md) | `change/v1` and `approval/v1` predicates, DSSE, storage, and the verification algorithm |
 | [Policy language](spec/policy.md) | Rule schema, matching semantics, effects, and approvals |
 | [Trust store](spec/trust-store.md) | Public keys, roles, the human kind, and revocation |
-| [Audit ledger](spec/ledger.md) | Hash chain, checkpoints, and anchored versus unanchored |
+| [Ledger](spec/ledger.md) | Hash chain, checkpoints, and verification |
 | [Evidence packages](spec/evidence.md) | Manifest bytes, the manifest signature, and what verification checks |
 
 ## Security and compliance

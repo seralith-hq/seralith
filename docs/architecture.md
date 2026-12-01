@@ -104,26 +104,23 @@ appended to the commit's note in `refs/notes/seralith`. See the
 
 ### Gate (`internal/verify`)
 
-For every commit in a range, the gate checks:
+For every commit in a range, other than a merge the gate skips, `seralith gate`
+checks the attestation signature and committer, the attested commit, tree, and
+parents, the segment chain, declared paths against git's diff, policy evaluated
+again from the policy file it loaded, and signed approvals. The
+[CI gate guide](features/ci-gate.md) lists each check and what a failure means.
 
-| Check | Failure means |
-| --- | --- |
-| A change attestation exists with this commit as subject | The commit was not produced through Seralith |
-| Signature by a trusted key whose principal is the committer | Forged, re-signed, or untrusted |
-| Attested tree and parents equal the commit's | Attestation copied from another commit |
-| Segments chain from the parent tree to the commit tree | The commit contains unobserved changes |
-| Policy, re-evaluated with the gate's own policy file | A rule denies the change |
-| Approvals from trusted human keys with the required role, independent of the committer | Review requirement unmet |
-
-Approvals attached to the range tip apply to every commit in the range, which
-matches how pull request reviews work.
+Approvals of the range tip apply to every commit in the range, which matches
+how pull request reviews work.
 
 ### Ledger (`internal/ledger`)
 
 Every workspace, session, commit, approval, override, gate run, and key change
 is appended to a JSON Lines ledger in the repository's git directory. Each
-entry includes the SHA-256 of its predecessor; signed checkpoints prevent a
-rewrite of the whole chain without the signing key.
+entry includes the SHA-256 of its predecessor. A signed checkpoint covers the
+chain through that checkpoint. Verification reports the ledger as anchored
+when the last entry is a checkpoint signed by a trusted key. See the
+[ledger spec](spec/ledger.md).
 
 ### Daemon and workbench (`internal/daemon`, `web/`)
 

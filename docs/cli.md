@@ -34,7 +34,7 @@ flags.
 | --- | --- |
 | `seralith approve <rev> [--role] [--rule] [--reject] [-m]` | Sign an approval or rejection |
 | `seralith verify [rev]` | Verify one commit |
-| `seralith gate [--range a..b \| --base rev] [--fetch] [--format text\|json\|markdown\|github]` | Verify a range; exits 1 on failure |
+| `seralith gate [--range a..b \| --base rev] [--config-from rev] [--fetch] [--remote name] [--format text\|json\|markdown\|github]` | Verify a range; exits 1 on failure |
 | `seralith blame <file> [--rev] [--summary]` | Attribute each line to a human or agent |
 | `seralith evidence export --range a..b [-o file]` | Write a signed evidence package |
 | `seralith evidence verify <zip> [--trust file]` | Verify an evidence package |
@@ -45,7 +45,7 @@ flags.
 | Command | Description |
 | --- | --- |
 | `seralith log [--type] [--subject] [-n]` | Show the audit ledger |
-| `seralith ledger verify` | Verify the hash chain and checkpoints; reports `unanchored` when a checkpoint is missing or signed by a key outside the trust store, and `--strict` fails in that case |
+| `seralith ledger verify` | Verify the hash chain and checkpoints. Reports `unanchored` unless the last entry is a checkpoint signed by a trusted key; `--strict` fails in that case |
 | `seralith ledger checkpoint` | Sign the current ledger head |
 | `seralith sync push \| fetch [--remote]` | Publish or fetch `refs/notes/seralith` |
 | `seralith serve [--addr] [--open]` | Start the workbench on localhost |

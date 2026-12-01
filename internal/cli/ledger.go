@@ -71,7 +71,10 @@ func newLedgerCmd(g *globals) *cobra.Command {
 					fmt.Fprintf(g.stdout, "  %s entry %d: %s\n", s.red("✗"), is.Seq, is.Problem)
 				}
 				if rep.OK() && !rep.Anchored() {
-					fmt.Fprintf(g.stdout, "  %s the hash chain is intact, but without checkpoints signed by trusted keys it does not prove the ledger was not rewritten\n", s.yellow("!"))
+					fmt.Fprintf(g.stdout, "  %s the hash chain is intact, but the ledger is unanchored: the last entry must be a checkpoint signed by a trusted key\n", s.yellow("!"))
+					if rep.Checkpoints > 0 && rep.TailEntries > 0 {
+						fmt.Fprintf(g.stdout, "  %s %d entries follow the last checkpoint\n", s.yellow("!"), rep.TailEntries)
+					}
 					for _, id := range rep.UntrustedKeys {
 						fmt.Fprintf(g.stdout, "  %s checkpoint key %s is not in the trust store\n", s.yellow("!"), id)
 					}
@@ -83,7 +86,7 @@ func newLedgerCmd(g *globals) *cobra.Command {
 			return nil
 		},
 	}
-	verifyCmd.Flags().BoolVar(&strict, "strict", false, "also fail unless every checkpoint is signed by a trusted key")
+	verifyCmd.Flags().BoolVar(&strict, "strict", false, "also fail unless the last entry is a checkpoint signed by a trusted key")
 	cmd.AddCommand(verifyCmd)
 	cmd.AddCommand(&cobra.Command{
 		Use:   "checkpoint",

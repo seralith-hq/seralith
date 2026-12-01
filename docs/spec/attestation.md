@@ -24,8 +24,8 @@ writes it:
 `encoding/json` ignores any other field. A parser MUST reject an envelope
 whose `payloadType` or `payload` is empty or missing. The signature value is
 standard base64 of the raw Ed25519 signature (64 bytes). Standard base64 is
-the alphabet `A–Z`, `a–z`, `0–9`, `+`, `/`, with `=` padding. Decoding MUST
-reject a missing pad and any character outside that alphabet.
+the alphabet `A–Z`, `a–z`, `0–9`, `+`, `/`, with `=` padding. A missing pad
+MUST be rejected.
 
 ### Pre-authentication encoding
 

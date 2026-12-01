@@ -7,11 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Security:** ledger verification now requires the last entry to be a checkpoint signed by a trusted key, checks each checkpoint's seq, prev, actor, and subject, and accepts only canonical base64 checkpoint signatures (ledger truncation hardening).
+
 ### Added
 
 - Specifications for the trust store, the audit ledger, and evidence
   packages, and for the verification rules that were previously defined only
-  in code.
+  in code. Ledger verification follows the ledger specification: anchored
+  means the last entry is a trusted, verified checkpoint.
+
+- Documentation: a feature guide to the CI gate, published at
+  seralith.com/docs/features/ci-gate, with command output captured
+  from a real run.
 
 - Documentation: a feature guide to policy gates, published at
   seralith.com/docs/features/policy-gates, with command output captured
@@ -39,6 +48,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Documentation: the authorship tracking guide's examples use a project-defined
+  agent profile, and session and segment identifiers in that output are
+  elided. The command output was captured again from the current binary.
+
 - The root README: the authorship recording sits under the introduction, the
   architecture diagram lines up after the Seralith rename, and the quick start
   matches the CLI. `seralith blame` on a workspace file needs `--rev`, and
@@ -48,6 +61,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Commits that change only `blog/` build and deploy seralith.com.
 
 ### Fixed
+
+- Documentation that disagreed with the gate. The GitHub Action example pins
+  `seralith-hq/seralith@v0.1.0`, because there is no `v0` tag. The CLI
+  reference lists `--config-from`, `--fetch`, `--remote`, and the `--format`
+  values on `seralith gate`. The getting-started gate example passes
+  `--config-from origin/main`, and its `seralith status` sample matches the
+  CLI. The architecture page points at the CI gate guide for the checks
+  `internal/verify` runs. An `allow` decision is printed by `seralith status`
+  and `seralith commit`.
 
 - The `seralith status` and `seralith blame` examples in the getting-started
   guide now match the CLI's real output: the workspace header line, column

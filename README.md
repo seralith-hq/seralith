@@ -245,6 +245,7 @@ The guides in [`docs/`](docs/README.md) are published at
 
 - [Authorship tracking](docs/features/authorship-tracking.md) — how Seralith observes which lines a person or an agent wrote, and the evidence it records
 - [Policy gates](docs/features/policy-gates.md) — how rules allow, warn, require approval, or deny a change, at commit and again in CI
+- [CI gate](docs/features/ci-gate.md) — how `seralith gate` checks a range of commits before merge, locally and in CI
 
 ### Guides
 
@@ -259,7 +260,7 @@ The guides in [`docs/`](docs/README.md) are published at
 - [Attestation format](docs/spec/attestation.md)
 - [Policy language](docs/spec/policy.md)
 - [Trust store](docs/spec/trust-store.md)
-- [Audit ledger](docs/spec/ledger.md)
+- [Ledger](docs/spec/ledger.md)
 - [Evidence packages](docs/spec/evidence.md)
 
 ### Security and compliance

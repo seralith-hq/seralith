@@ -180,6 +180,9 @@ export interface LedgerReport {
   head: string;
   checkpoints: number;
   verifiedCheckpoints: number;
+  tailEntries: number;
+  anchored: boolean;
+  untrustedCheckpointKeys?: string[];
   issues?: { seq: number; problem: string }[];
 }
 
