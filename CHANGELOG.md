@@ -39,6 +39,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Documentation: the authorship tracking guide's examples use a project-defined
+  agent profile, and session and segment identifiers in that output are
+  elided. The command output was captured again from the current binary.
+
 - The root README: the authorship recording sits under the introduction, the
   architecture diagram lines up after the Seralith rename, and the quick start
   matches the CLI. `seralith blame` on a workspace file needs `--rev`, and
