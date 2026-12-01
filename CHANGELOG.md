@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Documentation: a feature guide to the CI gate, published at
+  seralith.com/docs/features/ci-gate, with command output captured
+  from a real run.
+
 - Documentation: a feature guide to policy gates, published at
   seralith.com/docs/features/policy-gates, with command output captured
   from a real run.
