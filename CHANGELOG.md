@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **Security:** ledger verification now requires the last entry to be a checkpoint signed by a trusted key, checks each checkpoint's seq, prev, actor, and subject, and accepts only canonical base64 checkpoint signatures (ledger truncation hardening).
+
 ### Added
 
 - Documentation: a feature guide to the CI gate, published at
