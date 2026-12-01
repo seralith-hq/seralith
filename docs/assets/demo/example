@@ -1,0 +1,13 @@
+#!/bin/sh
+# Command for the project profile `example`.
+# `seralith run --agent example` launches this with no arguments, so the
+# recording names that profile. Seralith probes `--version` before the
+# session; that probe must not touch the worktree.
+set -eu
+if [ "${1:-}" = "--version" ]; then
+  exit 0
+fi
+case "${SERALITH_WORKSPACE:-}" in
+  auth) exec "${DEMO_BIN:?}/write-token.sh" ;;
+  *) exec "${DEMO_BIN:?}/append-delay.sh" ;;
+esac
