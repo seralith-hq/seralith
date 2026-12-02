@@ -45,7 +45,7 @@ JSON.
 | `range` | string | Revision range passed to export |
 | `generated` | string | `time.Time` JSON, UTC |
 | `generator` | string | `seralith ` followed by the binary's version |
-| `gateStatus` | string | Gate status recorded at export: `pass`, `warn`, `fail`, or `skipped` |
+| `gateStatus` | string | Range status recorded at export: `pass`, `warn`, or `fail`. A clean merge is `skipped` on that commit in the gate report and does not set this field to `skipped` |
 | `files` | array | One object per hashed member, sorted by `path` |
 
 Each file object is `path`, `sha256` (lowercase hex of the member bytes), and

@@ -17,6 +17,7 @@
 | [Authorship tracking](features/authorship-tracking.md) | How Seralith observes which lines a person or an agent wrote, and the evidence it records |
 | [Policy gates](features/policy-gates.md) | How rules match a change, how the gate evaluates them again, and how approvals are counted |
 | [CI gate](features/ci-gate.md) | How `seralith gate` checks a range of commits, and how to run that check locally and in CI |
+| [Evidence packages](features/evidence-packages.md) | How `seralith evidence export` builds a signed archive for a release range, and how `seralith evidence verify` checks it |
 
 ## Specifications
 

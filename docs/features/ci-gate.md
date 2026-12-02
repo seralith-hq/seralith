@@ -220,6 +220,7 @@ See [Policy gates](./policy-gates.md) and the
 
 - [Policy gates](./policy-gates.md)
 - [Authorship tracking](./authorship-tracking.md)
+- [Evidence packages](./evidence-packages.md)
 - [Architecture](../architecture.md)
 - [CLI reference](../cli.md)
 - [Attestation format](../spec/attestation.md)
