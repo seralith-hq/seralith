@@ -137,6 +137,8 @@ seralith evidence export --range v1.4.0..v1.5.0 -o evidence-v1.5.0.zip
 seralith evidence verify evidence-v1.5.0.zip
 ```
 
+See [Evidence packages](features/evidence-packages.md).
+
 ## Next steps
 
 - Tune [.seralith/policy.yaml](spec/policy.md) for your codebase

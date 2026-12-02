@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Documentation: a feature guide to evidence packages, published at
+  seralith.com/docs/features/evidence-packages, with command output captured
+  from a real run.
+
 - Specifications for the trust store, the audit ledger, and evidence
   packages, and for the verification rules that were previously defined only
   in code. Ledger verification follows the ledger specification: anchored
@@ -71,6 +75,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Commits that change only `blog/` build and deploy seralith.com.
 
 ### Fixed
+
+- Documentation: the evidence package spec listed `skipped` as a manifest
+  `gateStatus`. Export records the range status, which is `pass`, `warn`,
+  or `fail`. A clean merge is `skipped` on that commit in the gate report.
 
 - Documentation that disagreed with the gate. The GitHub Action example pins
   `seralith-hq/seralith@v0.1.0`, because there is no `v0` tag. The CLI
