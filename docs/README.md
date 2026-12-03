@@ -18,6 +18,7 @@
 | [Policy gates](features/policy-gates.md) | How rules match a change, how the gate evaluates them again, and how approvals are counted |
 | [CI gate](features/ci-gate.md) | How `seralith gate` checks a range of commits, and how to run that check locally and in CI |
 | [Evidence packages](features/evidence-packages.md) | How `seralith evidence export` builds a signed archive for a release range, and how `seralith evidence verify` checks it |
+| [Seralith Control](features/seralith-control.md) | How the optional control plane holds keys, published policies, the attestation archive, and an audit trail |
 
 ## Specifications
 

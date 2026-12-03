@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Documentation: a feature guide to Seralith Control, published at
+  seralith.com/docs/features/seralith-control, with command output captured
+  from a real run.
+
 - Documentation: a feature guide to evidence packages, published at
   seralith.com/docs/features/evidence-packages, with command output captured
   from a real run.
