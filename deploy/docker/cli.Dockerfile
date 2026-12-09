@@ -18,7 +18,7 @@ RUN CGO_ENABLED=0 go build -trimpath \
     -ldflags "-s -w -X github.com/seralith-hq/seralith/internal/version.Version=${VERSION}" \
     -o /out/seralith ./cmd/seralith
 
-FROM alpine:3.24
+FROM alpine:3.25
 RUN apk add --no-cache git ca-certificates && adduser -D -u 10001 seralith
 COPY --from=build /out/seralith /usr/local/bin/seralith
 USER seralith
